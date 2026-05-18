@@ -59,20 +59,60 @@ deny > ask > defer > block > modifyInput > context > allow > noop
 
 ## Writing rules
 
-A rule is a `RuleDefinition` object with an `id`, an optional `events` scope, and a `handler` function.
+### Fluent builder (recommended)
+
+The `rule()` builder is the preferred way to write rules. It handles event scoping, tool filtering, mode gating, path matching, and async predicates declaratively, then calls your handler only when all conditions match.
+
+```ts
+import { rule } from "./src/index.js";
+
+const denyDangerousCommands = rule("deny-dangerous-commands")
+  .on("PreToolUse")
+  .tool("Bash")
+  .when(({ event }) => /rm\s+-rf/.test(String(event.tool?.input.command ?? "")))
+  .then(({ deny }) => deny("Destructive rm command is blocked."));
+```
+
+**Builder methods**
+
+| Method | Effect |
+|---|---|
+| `.on(...events)` | Scope to specific event kinds |
+| `.tool(...names)` | Match only named tools |
+| `.mode(...modes)` | Match only when session is in these SDLC modes |
+| `.paths(...globs)` | Match file_path / path tool input against glob patterns |
+| `.excludePaths(...globs)` | Skip when path matches any of these globs |
+| `.when(predicate)` | Arbitrary sync/async boolean gate |
+| `.timeout(ms)` | Abort handler after ms milliseconds |
+| `.onTimeout(policy)` | `"noop"` \| `"deny"` \| `"allow"` on timeout |
+| `.then(handler)` | Compile to `RuleDefinition` (required, terminates the chain) |
+
+The fluent handler receives a context object with all decision helpers pre-bound:
+
+```ts
+rule("example")
+  .on("PreToolUse")
+  .then(({ event, session, facts, deny, ask, allow, context, modifyInput, noop }) => {
+    // return deny("reason") | ask("reason") | allow() | context("msg") | modifyInput({...}) | noop() | undefined
+  });
+```
+
+### Low-level `RuleDefinition`
+
+You can also construct a `RuleDefinition` directly when you need full control:
 
 ```ts
 import type { RuleDefinition } from "./src/index.js";
 
 const denyDangerousCommands: RuleDefinition = {
   id: "deny-dangerous-commands",
-  events: ["PreToolUse"],              // scope to specific event types
+  events: ["PreToolUse"],
   handler: (event, session, facts) => {
     const command = event.tool?.input.command;
     if (typeof command === "string" && /rm\s+-rf/.test(command)) {
       return { kind: "deny", reason: "rm -rf is not allowed" };
     }
-    return undefined;                  // no opinion → noop
+    return undefined;
   },
 };
 ```
@@ -332,15 +372,14 @@ src/
   engine.ts         rule evaluation and precedence resolution
   adapter.ts        stdin → engine → stdout wiring
   normalizer.ts     Claude hook JSON → NormalizedEvent
+  rule.ts           fluent rule builder and matchesGlob
   session.ts        SessionState factories and file/memory stores
   precedence.ts     conflict resolution
   types.ts          all exported types
 
 .ctrl-loop/
   index.ts          adapter entry point (your rules live here)
-  observe.ts        logging observer rule
   rules/            rule modules by feature area
-  facts/            fact provider registrations
   sessions/         persisted session state (auto-created)
   events.ndjson     structured event log (CTRL_LOOP_LOG=log)
   debug.log         text event log (CTRL_LOOP_LOG=info|debug)
@@ -373,7 +412,7 @@ All changes must pass typecheck and lint before commit. Commit messages follow [
 
 ## Reference
 
-- [Specification](docs/SPEC.md) — full behavioral spec (44 BDRs)
+- [Specification](docs/SPEC.md) — full behavioral spec (46 BDRs)
 - [BDRs](docs/bdr/) — one behavior decision record per feature
 - [ADRs](docs/adr/) — architecture and toolchain decisions
 - [Examples](examples/) — annotated rule examples covering all decision types
