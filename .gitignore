@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.ctrl-loop/sessions/
+*.log
+coverage/
+lcov.info
+bun.lockb
+.DS_Store
+.ctrl-loop/sessions
+*.ndjson
+.tmp
+.ctrl-loop/sessions
+.tmp
+.tmp

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "timezone": "America/New_York",
+  "schedule": ["after 8am and before 6pm every weekday"],
+  "prConcurrentLimit": 10,
+  "prHourlyLimit": 2,
+  "dependencyDashboard": true,
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 6am on Monday"]
+  },
+  "packageRules": [
+    {
+      "description": "Group routine patch and minor updates by ecosystem (batched weekly)",
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchDepTypes": ["devDependencies"],
+      "groupName": "dev dependencies",
+      "schedule": ["after 8am and before 6pm on Monday"]
+    },
+    {
+      "description": "Security updates: unbatched, no schedule, high priority",
+      "matchDepTypes": ["dependencies", "devDependencies"],
+      "vulnerabilityAlerts": true,
+      "groupName": null,
+      "schedule": [],
+      "prPriority": 10,
+      "labels": ["security"]
+    },
+    {
+      "description": "Major version updates require manual review; no automerge",
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    },
+    {
+      "description": "Safe automerge for dev-only patch updates after green CI",
+      "matchUpdateTypes": ["patch"],
+      "matchDepTypes": ["devDependencies"],
+      "automerge": true,
+      "automergeType": "pr",
+      "requiredStatusChecks": ["CI"]
+    }
+  ],
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "prPriority": 10,
+    "labels": ["security"]
+  }
+}

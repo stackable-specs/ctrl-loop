@@ -1,0 +1,5 @@
+{
+  "hook_event_name": "Stop",
+  "session_id": "sess-fixture-002",
+  "last_assistant_message": "I have completed the implementation. All tests pass."
+}
